@@ -5,6 +5,7 @@ import { Settings as SettingsIcon, User, Target, Shield, Clock, Bell, Download, 
 import { useStore } from "@/lib/store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 
 export default function AyarlarPage() {
@@ -270,18 +271,32 @@ export default function AyarlarPage() {
                 <div className="text-sm font-medium">Ses Efektleri</div>
                 <div className="text-xs text-slate-500">Pomodoro bitiş, rozet kazanma sesleri</div>
               </div>
-              <button
-                onClick={() => handleSave("soundEnabled", !settings.soundEnabled)}
-                className={`relative h-6 w-11 rounded-full transition-colors ${
-                  settings.soundEnabled ? "bg-blue-500" : "bg-slate-300 dark:bg-slate-700"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                    settings.soundEnabled ? "translate-x-5" : "translate-x-0.5"
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    import("@/lib/sound").then(({ Sound, unlockAudio }) => {
+                      unlockAudio();
+                      Sound.success();
+                    });
+                  }}
+                >
+                  Test Et
+                </Button>
+                <button
+                  onClick={() => handleSave("soundEnabled", !settings.soundEnabled)}
+                  className={`relative h-6 w-11 rounded-full transition-colors ${
+                    settings.soundEnabled ? "bg-blue-500" : "bg-slate-300 dark:bg-slate-700"
                   }`}
-                />
-              </button>
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                      settings.soundEnabled ? "translate-x-5" : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
             <div className="flex items-center justify-between">
               <div>

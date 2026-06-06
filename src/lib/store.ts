@@ -17,6 +17,7 @@ import { ALL_TOPICS } from "./data/curriculum";
 import { SUMMER_CAMP, campToSchedule } from "./data/summer-camp";
 import { ACHIEVEMENTS, MOTIVATION_QUOTES } from "./achievements";
 import { todayISO, uid } from "./utils";
+import { Sound, unlockAudio } from "./sound";
 
 interface StoreActions {
   // Topics
@@ -246,20 +247,9 @@ export const useStore = create<Store>()(
           (u, i) => u.unlocked && !s.achievements[i].unlocked
         );
         if (newUnlocks.length > 0) {
-          // Play sound and notify
           if (typeof window !== "undefined" && s.settings.soundEnabled) {
-            try {
-              const audio = new AudioContext();
-              const osc = audio.createOscillator();
-              const gain = audio.createGain();
-              osc.connect(gain);
-              gain.connect(audio.destination);
-              osc.frequency.value = 880;
-              gain.gain.setValueAtTime(0.2, audio.currentTime);
-              gain.gain.exponentialRampToValueAtTime(0.01, audio.currentTime + 0.5);
-              osc.start();
-              osc.stop(audio.currentTime + 0.5);
-            } catch (e) {}
+            unlockAudio();
+            Sound.achievement();
           }
         }
         set({ achievements: updates });

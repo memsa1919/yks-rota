@@ -10,6 +10,7 @@ import { Badge, Progress } from "@/components/ui/progress";
 import { Input, Select, Label } from "@/components/ui/input";
 import { SUBJECTS } from "@/lib/data/curriculum";
 import type { SubjectCode } from "@/lib/types";
+import { Sound, unlockAudio, playAmbient, stopAmbient, type AmbientId } from "@/lib/sound";
 
 const AMBIENT_SOUNDS = [
   { id: "rain", label: "Yağmur", emoji: "🌧️" },
@@ -27,9 +28,21 @@ export default function PomodoroPage() {
   const [running, setRunning] = React.useState(false);
   const [round, setRound] = React.useState(1);
   const [selectedSubject, setSelectedSubject] = React.useState<SubjectCode>("tyt-matematik");
-  const [ambient, setAmbient] = React.useState<string | null>(null);
+  const [ambient, setAmbient] = React.useState<AmbientId | null>(null);
+  const [ambientVolume, setAmbientVolume] = React.useState(0.3);
   const [showSettings, setShowSettings] = React.useState(false);
   const sessionStartRef = React.useRef<number>(0);
+
+  // Ambient ses değiştiğinde çal/durdur
+  React.useEffect(() => {
+    playAmbient(ambient, ambientVolume);
+    return () => stopAmbient();
+  }, [ambient, ambientVolume]);
+
+  // Sayfa kapanırken ambient'i durdur
+  React.useEffect(() => {
+    return () => stopAmbient();
+  }, []);
 
   const phaseMinutes = phase === "work" ? settings.pomodoroWork : phase === "short_break" ? settings.pomodoroShortBreak : settings.pomodoroLongBreak;
 
@@ -54,25 +67,13 @@ export default function PomodoroPage() {
   }, [running]);
 
   // Audio
-  const playBeep = (freq = 880, duration = 0.3) => {
-    if (!settings.soundEnabled) return;
-    try {
-      const audio = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.2, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audio.currentTime + duration);
-      osc.start();
-      osc.stop(audio.currentTime + duration);
-    } catch (e) {}
-  };
-
   const handleComplete = () => {
     setRunning(false);
-    playBeep(phase === "work" ? 880 : 440, 0.5);
+    if (settings.soundEnabled) {
+      unlockAudio();
+      if (phase === "work") Sound.finish();
+      else Sound.break();
+    }
 
     // Save session
     addSession({
@@ -241,15 +242,28 @@ export default function PomodoroPage() {
 
           <Card>
             <CardContent className="p-5">
-              <h3 className="mb-3 text-sm font-bold text-slate-500">Ortam Sesi</h3>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-500">Ortam Sesi</h3>
+                {ambient && (
+                  <button
+                    onClick={() => setAmbient(null)}
+                    className="text-[10px] font-semibold text-red-500 hover:text-red-600"
+                  >
+                    Kapat
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {AMBIENT_SOUNDS.map((s) => (
                   <button
                     key={s.id}
-                    onClick={() => setAmbient(ambient === s.id ? null : s.id)}
+                    onClick={() => {
+                      unlockAudio();
+                      setAmbient(ambient === s.id ? null : (s.id as AmbientId));
+                    }}
                     className={`rounded-lg border p-2 text-left text-xs transition-all ${
                       ambient === s.id
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-950/30"
+                        ? "border-blue-500 bg-blue-50 shadow-sm dark:bg-blue-950/30"
                         : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
                     }`}
                   >
@@ -258,8 +272,25 @@ export default function PomodoroPage() {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[10px] text-slate-400">
-                {ambient ? "🎧 Ses açık (telefon/PC)" : "Sessiz mod"}
+              {ambient && (
+                <div className="mt-3">
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
+                    <span>Ses</span>
+                    <span className="tabular-nums">{Math.round(ambientVolume * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={ambientVolume}
+                    onChange={(e) => setAmbientVolume(Number(e.target.value))}
+                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-blue-500 dark:bg-slate-700"
+                  />
+                </div>
+              )}
+              <p className="mt-2 text-[10px] text-slate-400">
+                {ambient ? "🎧 Ses açık • Web Audio API" : "Sessiz mod — bir ses seç"}
               </p>
             </CardContent>
           </Card>

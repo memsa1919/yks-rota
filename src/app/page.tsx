@@ -220,6 +220,8 @@ function SubjectProgress() {
   const sAYSubjects = [
     "matematik",
     "geometri",
+    "ayt-matematik",
+    "ayt-geometri",
     "tyt-fizik",
     "fizik",
     "tyt-kimya",
@@ -227,6 +229,10 @@ function SubjectProgress() {
     "tyt-biyoloji",
     "biyoloji",
     "turkce",
+    "tarih",
+    "cografya",
+    "felsefe",
+    "din",
   ];
   return (
     <Card>

@@ -12,6 +12,8 @@ export type SubjectCode =
   | "tyt-fizik"
   | "tyt-kimya"
   | "tyt-biyoloji"
+  | "ayt-matematik"
+  | "ayt-geometri"
   | "fizik"
   | "kimya"
   | "biyoloji";

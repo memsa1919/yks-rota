@@ -15,7 +15,8 @@ export const SUBJECTS: Record<string, Subject> = {
   },
   matematik: {
     code: "matematik",
-    name: "Matematik",
+    name: "TYT Matematik",
+    shortName: "Matematik",
     exam: "TYT",
     color: "#3b82f6",
     icon: "Calculator",
@@ -24,10 +25,31 @@ export const SUBJECTS: Record<string, Subject> = {
   },
   geometri: {
     code: "geometri",
-    name: "Geometri",
+    name: "TYT Geometri",
+    shortName: "Geometri",
     exam: "TYT",
     color: "#06b6d4",
     icon: "Triangle",
+    totalTopics: 0,
+    questionCount: 10,
+  },
+  "ayt-matematik": {
+    code: "ayt-matematik",
+    name: "AYT Matematik",
+    shortName: "AYT Mat",
+    exam: "AYT",
+    color: "#6366f1",
+    icon: "Sigma",
+    totalTopics: 0,
+    questionCount: 30,
+  },
+  "ayt-geometri": {
+    code: "ayt-geometri",
+    name: "AYT Geometri",
+    shortName: "AYT Geo",
+    exam: "AYT",
+    color: "#14b8a6",
+    icon: "Shapes",
     totalTopics: 0,
     questionCount: 10,
   },
@@ -326,7 +348,7 @@ const TYT_DIN: TopicDef[] = [
   { unit: "Dinler-Mezhepler", name: "Dinler, Mezhepler ve Yeni Dini Hareketler" },
 ];
 
-// ============== AYT MATEMATİK (40 Soru - 11+12. sınıf) ==============
+// ============== AYT MATEMATİK (30 Soru - 11+12. sınıf, pure math) ==============
 const AYT_MAT: TopicDef[] = [
   // 11. sınıf
   { unit: "11 - Trigonometri", name: "Yönlü Açılar ve Birim Çember" },
@@ -335,12 +357,9 @@ const AYT_MAT: TopicDef[] = [
   { unit: "11 - Trigonometri", name: "Kosinüs Teoremi ve Sinüs Teoremi" },
   { unit: "11 - Trigonometri", name: "Trigonometrik Fonksiyonların Grafikleri ve Periyot" },
   { unit: "11 - Trigonometri", name: "Ters Trigonometrik Fonksiyonlar" },
-  { unit: "11 - Analitik Geometri", name: "Doğrunun Analitiği (Eğim, Denklem, Paralel-Dik)" },
-  { unit: "11 - Analitik Geometri", name: "Bir Doğru Parçasını Bölen Noktalar" },
   { unit: "11 - Fonksiyonlar", name: "Fonksiyonlarda Uygulamalar (Bileşke, Ters, Parçalı Tanımlı)" },
   { unit: "11 - Fonksiyonlar", name: "İkinci Dereceden Fonksiyonlar ve Parabol" },
   { unit: "11 - Denklem-Eşitsizlik", name: "Denklem ve Eşitsizlik Sistemleri" },
-  { unit: "11 - Çember", name: "Çember ve Daire (Teğet, Kiriş, Yay)" },
   { unit: "11 - Sayma-Olasılık", name: "Permütasyon ve Kombinasyon (İleri)" },
   { unit: "11 - Sayma-Olasılık", name: "Olasılık (Koşullu Olasılık, Bağımsız Olaylar)" },
   { unit: "11 - İstatistik", name: "Veri, İstatistik ve Grafikler (İleri)" },
@@ -354,10 +373,23 @@ const AYT_MAT: TopicDef[] = [
   { unit: "12 - İntegral", name: "Belirsiz İntegral" },
   { unit: "12 - İntegral", name: "Belirli İntegral ve Alan Hesabı" },
   { unit: "12 - İntegral", name: "İntegralin Uygulamaları" },
-  { unit: "12 - Analitik Geometri", name: "Konikler (Parabol, Elips, Hiperbol)" },
-  { unit: "12 - Vektörler", name: "Vektörler ve Doğrultman Sayılar" },
-  { unit: "12 - Uzay Geometri", name: "Uzay Geometri (Düzlem, Katı Cisimler)" },
+];
+
+// ============== AYT GEOMETRİ (10 Soru - 11+12. sınıf) ==============
+const AYT_GEO: TopicDef[] = [
+  { unit: "11 - Doğru Analitiği", name: "Doğrunun Analitiği (Eğim, Denklem, Paralel-Dik Doğrular)" },
+  { unit: "11 - Doğru Analitiği", name: "Bir Doğru Parçasını Bölen Noktalar" },
+  { unit: "11 - Çember", name: "Çember ve Daire (Teğet, Kiriş, Yay)" },
+  { unit: "11 - Çember Analitiği", name: "Çemberin Analitiği (Denklem, Teğet, Kuvvet)" },
+  { unit: "12 - Konikler", name: "Parabol (Tanım, Denklem, Tepe Noktası)" },
+  { unit: "12 - Konikler", name: "Elips (Tanım, Denklem, Odak, Doğrultman)" },
+  { unit: "12 - Konikler", name: "Hiperbol (Tanım, Denklem, Odak, Asimptot)" },
   { unit: "12 - Dönüşüm", name: "Dönüşüm Geometrisi (Öteleme, Dönme, Yansıma, Simetri)" },
+  { unit: "12 - Vektörler", name: "Vektörler (Toplama, Çıkarma, Skaler-Çapraz Çarpım)" },
+  { unit: "12 - Vektörler", name: "Vektörlerin Geometrik Uygulamaları" },
+  { unit: "12 - Uzay Geometri", name: "Uzayda Doğru ve Düzlem" },
+  { unit: "12 - Uzay Geometri", name: "Katı Cisimler (Prizma, Piramit, Küre, Silindir, Koni - İleri)" },
+  { unit: "12 - Uzay Geometri", name: "Küresel Koordinatlar ve Küre" },
 ];
 
 // ============== AYT FİZİK (14 Soru) ==============
@@ -494,16 +526,16 @@ export const TYT_TOPICS: Topic[] = [
 ];
 
 export const AYT_TOPICS: Topic[] = [
-  ...buildTopics("matematik", "AYT", AYT_MAT),
+  ...buildTopics("ayt-matematik", "AYT", AYT_MAT),
+  ...buildTopics("ayt-geometri", "AYT", AYT_GEO),
   ...buildTopics("fizik", "AYT", AYT_FIZ),
   ...buildTopics("kimya", "AYT", AYT_KIM),
   ...buildTopics("biyoloji", "AYT", AYT_BIO),
 ];
 
 // Subject topic counts güncelle
-// NOT: "matematik" hem TYT hem AYT'de kullanılır (iki ayrı topic listesi aynı code'u paylaşır)
 SUBJECTS.turkce.totalTopics = TYT_TURKCE.length;
-SUBJECTS.matematik.totalTopics = TYT_MAT.length + AYT_MAT.length;
+SUBJECTS.matematik.totalTopics = TYT_MAT.length;
 SUBJECTS.geometri.totalTopics = TYT_GEO.length;
 SUBJECTS["tyt-fizik"].totalTopics = TYT_FIZ.length;
 SUBJECTS["tyt-kimya"].totalTopics = TYT_KIM.length;
@@ -512,17 +544,20 @@ SUBJECTS.tarih.totalTopics = TYT_TARIH.length;
 SUBJECTS.cografya.totalTopics = TYT_COG.length;
 SUBJECTS.felsefe.totalTopics = TYT_FEL.length;
 SUBJECTS.din.totalTopics = TYT_DIN.length;
+SUBJECTS["ayt-matematik"].totalTopics = AYT_MAT.length;
+SUBJECTS["ayt-geometri"].totalTopics = AYT_GEO.length;
 SUBJECTS.fizik.totalTopics = AYT_FIZ.length;
 SUBJECTS.kimya.totalTopics = AYT_KIM.length;
 SUBJECTS.biyoloji.totalTopics = AYT_BIO.length;
 
 export const ALL_TOPICS: Topic[] = [...TYT_TOPICS, ...AYT_TOPICS];
 
-// SAY alanı için kritik dersler (TYT + AYT SAY)
-// "matematik" hem TYT hem AYT konularını kapsar (topic.exam ile ayrılır)
+// SAY alanı için kritik dersler (TYT + AYT SAY) — 14 ayrı ders
 export const SAY_CRITICAL_SUBJECTS: string[] = [
   "matematik",
   "geometri",
+  "ayt-matematik",
+  "ayt-geometri",
   "tyt-fizik",
   "fizik",
   "tyt-kimya",
@@ -530,13 +565,18 @@ export const SAY_CRITICAL_SUBJECTS: string[] = [
   "tyt-biyoloji",
   "biyoloji",
   "turkce",
+  "tarih",
+  "cografya",
+  "felsefe",
+  "din",
 ];
 
 // Haftalık ders dağılımı yüzdesi (yaz kampı için, SAY ağırlıklı)
-// "matematik" key'i TYT ve AYT Matematik toplam yüzdesini temsil eder
 export const SAY_DISTRIBUTION: Record<string, number> = {
-  "matematik": 36,      // TYT + AYT Matematik toplamı
-  "geometri": 8,
+  "matematik": 18,        // TYT Mat
+  "geometri": 4,          // TYT Geo
+  "ayt-matematik": 22,    // AYT Mat
+  "ayt-geometri": 6,      // AYT Geo
   "tyt-fizik": 4,
   "fizik": 14,
   "tyt-kimya": 4,

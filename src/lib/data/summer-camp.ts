@@ -60,6 +60,16 @@ const REVIEW_DAY: SessionDef[] = [
   { startTime: "19:30", endTime: "21:00", subject: "serbest", type: "review", note: "Zayıf konular" },
 ];
 
+const STANDARD_DAY_AYT: SessionDef[] = [
+  { startTime: "09:00", endTime: "10:30", subject: "ayt-matematik", type: "study", note: "Konu anlatımı" },
+  { startTime: "10:45", endTime: "12:15", subject: "ayt-matematik", type: "study", note: "Soru çözümü (40 soru)" },
+  { startTime: "12:15", endTime: "13:30", subject: "mola", type: "break", note: "Öğle molası" },
+  { startTime: "13:30", endTime: "15:00", subject: "ayt-geometri", type: "study", note: "Konu anlatımı" },
+  { startTime: "15:15", endTime: "16:45", subject: "ayt-geometri", type: "study", note: "Soru çözümü (30 soru)" },
+  { startTime: "17:00", endTime: "18:00", subject: "turkce", type: "study", note: "Paragraf + dil bilgisi" },
+  { startTime: "19:30", endTime: "21:00", subject: "serbest", type: "review", note: "Günlük tekrar + eksik konu" },
+];
+
 const REST_DAY: SessionDef[] = [
   { startTime: "10:00", endTime: "11:30", subject: "serbest", type: "review", note: "Hafif tekrar (opsiyonel)" },
   { startTime: "16:00", endTime: "17:00", subject: "serbest", type: "review", note: "Yarın hazırlık" },
@@ -75,7 +85,7 @@ function buildWeek(
   theme: string,
   focus: string[],
   weeklyGoal: string,
-  pattern: "standard" | "week2" | "review" | "rest" = "standard"
+  pattern: "standard" | "week2" | "ayt" | "review" | "rest" = "standard"
 ): CampWeek {
   const dailySchedule: DaySchedule[] = [];
   const patterns: DaySchedule[] = [];
@@ -84,12 +94,17 @@ function buildWeek(
   for (let d = 0; d < 5; d++) {
     const sessions =
       pattern === "week2" ? STANDARD_DAY_WEEK2 :
+      pattern === "ayt" ? STANDARD_DAY_AYT :
       pattern === "standard" ? STANDARD_DAY : [];
+    const dailyGoal =
+      pattern === "week2" ? "Fen ağırlıklı çalışma" :
+      pattern === "ayt" ? "AYT Mat + AYT Geo ağırlıklı" :
+      "Mat-Fiz ağırlıklı";
     patterns.push({
       day: d,
       dayName: dayNames[d],
       sessions,
-      dailyGoal: pattern === "week2" ? "Fen ağırlıklı çalışma" : "Mat-Fiz ağırlıklı",
+      dailyGoal,
       totalMinutes: sessions.reduce((sum, s) => {
         const [sh, sm] = s.startTime.split(":").map(Number);
         const [eh, em] = s.endTime.split(":").map(Number);
@@ -165,9 +180,9 @@ export const SUMMER_CAMP: CampWeek[] = [
     "2026-07-17",
     "AYT Mat 11 - Başlangıç",
     "AYT Matematik 11. sınıf",
-    ["Fonksiyonlar (İleri)", "Polinomlar", "2. Dereceden Denklemler", "Trigonometri"],
-    "AYT Mat ilk 4 ünite. Yeni konseptlere alışmak.",
-    "standard"
+    ["Fonksiyonlar (İleri)", "Trigonometri", "Doğrunun Analitiği", "AYT Geo: Çember-Daire"],
+    "AYT Mat + AYT Geo ilk üniteler. Yeni konseptlere alışmak.",
+    "ayt"
   ),
   buildWeek(
     5,
@@ -175,9 +190,9 @@ export const SUMMER_CAMP: CampWeek[] = [
     "2026-07-24",
     "AYT Mat 11 - Devam",
     "AYT Matematik 11-12",
-    ["Trigonometrik Denklemler", "Logaritma", "Diziler", "Limit-Süreklilik"],
-    "AYT Mat 5-8. ünite. Konu + soru çözümü.",
-    "standard"
+    ["Trigonometrik Denklemler", "Logaritma", "Diziler", "AYT Geo: Dönüşüm Geometrisi"],
+    "AYT Mat 5-8. ünite + AYT Geo. Konu + soru çözümü.",
+    "ayt"
   ),
   buildWeek(
     6,

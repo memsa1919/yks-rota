@@ -80,60 +80,92 @@ export default function KonularPage() {
         </p>
       </div>
 
-      {/* Subject cards */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
+      {/* Subject cards - TYT + AYT grouped */}
+      <div className="space-y-6">
         {([
-          "matematik",
-          "geometri",
-          "ayt-matematik",
-          "ayt-geometri",
-          "tyt-fizik",
-          "fizik",
-          "tyt-kimya",
-          "kimya",
-          "tyt-biyoloji",
-          "biyoloji",
-          "turkce",
-          "tarih",
-          "cografya",
-          "felsefe",
-          "din",
-        ] as SubjectCode[]).map((code) => {
-          const sub = SUBJECTS[code];
-          const prog = getTopicProgress(code);
-          const p = percent(prog.completed, prog.total);
-          const active = subjectFilter === code;
-          return (
-            <button
-              key={code}
-              onClick={() => setSubjectFilter(active ? "all" : code)}
-              className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all ${
-                active
-                  ? "border-transparent shadow-lg"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
-              }`}
-              style={active ? { background: `${sub?.color}15`, borderColor: sub?.color } : {}}
-            >
-              <div
-                className="absolute inset-x-0 top-0 h-1"
-                style={{ background: sub?.color }}
-              />
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {sub?.exam}
-              </div>
-              <div className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-50">
-                {sub?.name}
-              </div>
-              <div className="mt-3">
-                <Progress value={p} color={sub?.color} size="sm" />
-              </div>
-              <div className="mt-2 flex items-center justify-between text-[10px]">
-                <span className="text-slate-500">{prog.completed}/{prog.total}</span>
-                <span className="font-semibold tabular-nums" style={{ color: sub?.color }}>%{p}</span>
-              </div>
-            </button>
-          );
-        })}
+          {
+            label: "TYT",
+            color: "blue",
+            description: "Temel Yeterlilik Testi - 10 ders (120 soru)",
+            codes: [
+              "turkce",
+              "tyt-matematik",
+              "tyt-geometri",
+              "tyt-fizik",
+              "tyt-kimya",
+              "tyt-biyoloji",
+              "tyt-tarih",
+              "tyt-cografya",
+              "tyt-felsefe",
+              "tyt-din",
+            ] as SubjectCode[],
+          },
+          {
+            label: "AYT",
+            color: "orange",
+            description: "Alan Yeterlilik Testi - SAY (80 soru)",
+            codes: [
+              "ayt-matematik",
+              "ayt-geometri",
+              "ayt-fizik",
+              "ayt-kimya",
+              "ayt-biyoloji",
+            ] as SubjectCode[],
+          },
+        ]).map((section) => (
+          <div key={section.label}>
+            <div className="mb-3 flex items-center gap-2">
+              <span
+                className={`rounded-md px-2.5 py-1 text-xs font-bold ${
+                  section.color === "blue"
+                    ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                    : "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                }`}
+              >
+                {section.label}
+              </span>
+              <span className="text-xs text-slate-500">{section.description}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
+              {section.codes.map((code) => {
+                const sub = SUBJECTS[code];
+                const prog = getTopicProgress(code);
+                const p = percent(prog.completed, prog.total);
+                const active = subjectFilter === code;
+                return (
+                  <button
+                    key={code}
+                    onClick={() => setSubjectFilter(active ? "all" : code)}
+                    className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all ${
+                      active
+                        ? "border-transparent shadow-lg"
+                        : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+                    }`}
+                    style={active ? { background: `${sub?.color}15`, borderColor: sub?.color } : {}}
+                  >
+                    <div
+                      className="absolute inset-x-0 top-0 h-1"
+                      style={{ background: sub?.color }}
+                    />
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {sub?.exam} • {sub?.questionCount} soru
+                    </div>
+                    <div className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-50">
+                      {sub?.name}
+                    </div>
+                    <div className="mt-3">
+                      <Progress value={p} color={sub?.color} size="sm" />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[10px]">
+                      <span className="text-slate-500">{prog.completed}/{prog.total}</span>
+                      <span className="font-semibold tabular-nums" style={{ color: sub?.color }}>%{p}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Filters */}

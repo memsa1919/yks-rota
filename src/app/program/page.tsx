@@ -258,7 +258,7 @@ function AddScheduleModal({
     date: defaultDate,
     startTime: "09:00",
     endTime: "10:30",
-    subject: "matematik" as SubjectCode,
+    subject: "tyt-matematik" as SubjectCode,
     type: "study" as const,
     note: "",
   });

@@ -3,20 +3,20 @@
 export type ExamType = "TYT" | "AYT" | "YDT";
 export type SubjectCode =
   | "turkce"
-  | "matematik"
-  | "geometri"
-  | "tarih"
-  | "cografya"
-  | "felsefe"
-  | "din"
+  | "tyt-matematik"
+  | "tyt-geometri"
   | "tyt-fizik"
   | "tyt-kimya"
   | "tyt-biyoloji"
+  | "tyt-tarih"
+  | "tyt-cografya"
+  | "tyt-felsefe"
+  | "tyt-din"
   | "ayt-matematik"
   | "ayt-geometri"
-  | "fizik"
-  | "kimya"
-  | "biyoloji";
+  | "ayt-fizik"
+  | "ayt-kimya"
+  | "ayt-biyoloji";
 
 export type Field = "SAY" | "EA" | "SOZ" | "DIL";
 
@@ -44,6 +44,7 @@ export interface Subject {
   name: string;
   shortName?: string;
   exam: ExamType;
+  group: "TYT" | "AYT";
   color: string;
   icon: string;
   totalTopics: number;

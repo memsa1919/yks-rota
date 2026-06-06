@@ -32,28 +32,28 @@ export interface SessionDef {
 }
 
 const STANDARD_DAY: SessionDef[] = [
-  { startTime: "09:00", endTime: "10:30", subject: "matematik", type: "study", note: "Konu anlatımı" },
-  { startTime: "10:45", endTime: "12:15", subject: "matematik", type: "study", note: "Soru çözümü (40 soru)" },
+  { startTime: "09:00", endTime: "10:30", subject: "tyt-matematik", type: "study", note: "Konu anlatımı" },
+  { startTime: "10:45", endTime: "12:15", subject: "tyt-matematik", type: "study", note: "Soru çözümü (40 soru)" },
   { startTime: "12:15", endTime: "13:30", subject: "mola", type: "break", note: "Öğle molası" },
-  { startTime: "13:30", endTime: "15:00", subject: "fizik", type: "study", note: "Konu anlatımı" },
-  { startTime: "15:15", endTime: "16:45", subject: "fizik", type: "study", note: "Soru çözümü (30 soru)" },
+  { startTime: "13:30", endTime: "15:00", subject: "ayt-fizik", type: "study", note: "Konu anlatımı" },
+  { startTime: "15:15", endTime: "16:45", subject: "ayt-fizik", type: "study", note: "Soru çözümü (30 soru)" },
   { startTime: "17:00", endTime: "18:00", subject: "turkce", type: "study", note: "Paragraf + dil bilgisi" },
   { startTime: "19:30", endTime: "21:00", subject: "serbest", type: "review", note: "Günlük tekrar + eksik konu" },
 ];
 
 const STANDARD_DAY_WEEK2: SessionDef[] = [
-  { startTime: "09:00", endTime: "10:30", subject: "geometri", type: "study", note: "Konu anlatımı" },
-  { startTime: "10:45", endTime: "12:15", subject: "geometri", type: "study", note: "Soru çözümü (40 soru)" },
+  { startTime: "09:00", endTime: "10:30", subject: "tyt-geometri", type: "study", note: "Konu anlatımı" },
+  { startTime: "10:45", endTime: "12:15", subject: "tyt-geometri", type: "study", note: "Soru çözümü (40 soru)" },
   { startTime: "12:15", endTime: "13:30", subject: "mola", type: "break", note: "Öğle molası" },
-  { startTime: "13:30", endTime: "15:00", subject: "kimya", type: "study", note: "Konu anlatımı" },
-  { startTime: "15:15", endTime: "16:45", subject: "kimya", type: "study", note: "Soru çözümü (30 soru)" },
-  { startTime: "17:00", endTime: "18:00", subject: "biyoloji", type: "study", note: "Konu + soru" },
+  { startTime: "13:30", endTime: "15:00", subject: "ayt-kimya", type: "study", note: "Konu anlatımı" },
+  { startTime: "15:15", endTime: "16:45", subject: "ayt-kimya", type: "study", note: "Soru çözümü (30 soru)" },
+  { startTime: "17:00", endTime: "18:00", subject: "ayt-biyoloji", type: "study", note: "Konu + soru" },
   { startTime: "19:30", endTime: "21:00", subject: "serbest", type: "review", note: "Günlük tekrar" },
 ];
 
 const REVIEW_DAY: SessionDef[] = [
-  { startTime: "09:00", endTime: "11:00", subject: "matematik", type: "review", note: "Haftalık tekrar" },
-  { startTime: "11:15", endTime: "13:00", subject: "fizik", type: "review", note: "Haftalık tekrar" },
+  { startTime: "09:00", endTime: "11:00", subject: "tyt-matematik", type: "review", note: "Haftalık tekrar" },
+  { startTime: "11:15", endTime: "13:00", subject: "ayt-fizik", type: "review", note: "Haftalık tekrar" },
   { startTime: "13:00", endTime: "14:30", subject: "mola", type: "break", note: "Öğle molası" },
   { startTime: "14:30", endTime: "16:30", subject: "deneme", type: "exam", note: "TYT denemesi (Haftalık)" },
   { startTime: "16:45", endTime: "18:00", subject: "deneme", type: "review", note: "Deneme analizi" },

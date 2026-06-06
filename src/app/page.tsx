@@ -217,23 +217,58 @@ function QuickActions() {
 
 function SubjectProgress() {
   const { getTopicProgress } = useStore();
-  const sAYSubjects = [
-    "matematik",
-    "geometri",
+  const tytSubjects = [
+    "turkce",
+    "tyt-matematik",
+    "tyt-geometri",
+    "tyt-fizik",
+    "tyt-kimya",
+    "tyt-biyoloji",
+    "tyt-tarih",
+    "tyt-cografya",
+    "tyt-felsefe",
+    "tyt-din",
+  ] as const;
+  const aytSubjects = [
     "ayt-matematik",
     "ayt-geometri",
-    "tyt-fizik",
-    "fizik",
-    "tyt-kimya",
-    "kimya",
-    "tyt-biyoloji",
-    "biyoloji",
-    "turkce",
-    "tarih",
-    "cografya",
-    "felsefe",
-    "din",
-  ];
+    "ayt-fizik",
+    "ayt-kimya",
+    "ayt-biyoloji",
+  ] as const;
+
+  const renderRow = (code: string) => {
+    const sub = SUBJECTS[code];
+    const prog = getTopicProgress(code as any);
+    const p = percent(prog.completed, prog.total);
+    return (
+      <div key={code}>
+        <div className="mb-1.5 flex items-center justify-between text-sm">
+          <div className="flex items-center gap-2">
+            <div
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ background: sub?.color }}
+            />
+            <span className="font-medium text-slate-700 dark:text-slate-300">{sub?.name}</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                sub?.group === "AYT"
+                  ? "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                  : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+              }`}
+            >
+              {sub?.group}
+            </span>
+          </div>
+          <span className="tabular-nums text-xs text-slate-500">
+            {prog.completed}/{prog.total}
+          </span>
+        </div>
+        <Progress value={p} color={sub?.color} />
+      </div>
+    );
+  };
+
   return (
     <Card>
       <CardContent className="p-5">
@@ -245,29 +280,27 @@ function SubjectProgress() {
             </Button>
           </Link>
         </div>
-        <div className="space-y-3">
-          {sAYSubjects.map((code) => {
-            const sub = SUBJECTS[code];
-            const prog = getTopicProgress(code as any);
-            const p = percent(prog.completed, prog.total);
-            return (
-              <div key={code}>
-                <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ background: sub?.color }}
-                    />
-                    <span className="font-medium text-slate-700 dark:text-slate-300">{sub?.name}</span>
-                  </div>
-                  <span className="tabular-nums text-xs text-slate-500">
-                    {prog.completed}/{prog.total}
-                  </span>
-                </div>
-                <Progress value={p} color={sub?.color} />
-              </div>
-            );
-          })}
+        <div className="mb-4">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+              TYT
+            </span>
+            <span className="text-xs text-slate-500">10 ders (120 soru)</span>
+          </div>
+          <div className="space-y-3">
+            {tytSubjects.map(renderRow)}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 flex items-center gap-2">
+            <span className="rounded-md bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+              AYT
+            </span>
+            <span className="text-xs text-slate-500">SAY - 5 ders (80 soru)</span>
+          </div>
+          <div className="space-y-3">
+            {aytSubjects.map(renderRow)}
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -26,7 +26,7 @@ export default function PomodoroPage() {
   const [secondsLeft, setSecondsLeft] = React.useState(settings.pomodoroWork * 60);
   const [running, setRunning] = React.useState(false);
   const [round, setRound] = React.useState(1);
-  const [selectedSubject, setSelectedSubject] = React.useState<SubjectCode>("matematik");
+  const [selectedSubject, setSelectedSubject] = React.useState<SubjectCode>("tyt-matematik");
   const [ambient, setAmbient] = React.useState<string | null>(null);
   const [showSettings, setShowSettings] = React.useState(false);
   const sessionStartRef = React.useRef<number>(0);

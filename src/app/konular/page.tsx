@@ -85,87 +85,144 @@ export default function KonularPage() {
         {([
           {
             label: "TYT",
-            color: "blue",
-            description: "Temel Yeterlilik Testi - 10 ders (120 soru)",
-            codes: [
-              "turkce",
-              "tyt-matematik",
-              "tyt-geometri",
-              "tyt-fizik",
-              "tyt-kimya",
-              "tyt-biyoloji",
-              "tyt-tarih",
-              "tyt-cografya",
-              "tyt-felsefe",
-              "tyt-din",
-            ] as SubjectCode[],
+            full: "TYT - Temel Yeterlilik Testi",
+            codes: (Object.values(SUBJECTS) as any[])
+              .filter((s) => s.group === "TYT")
+              .map((s) => s.code) as SubjectCode[],
+            colorClasses: "border-blue-300 bg-gradient-to-br from-blue-50 via-sky-50 to-blue-50 dark:border-blue-900/60 dark:from-blue-950/40 dark:via-sky-950/30 dark:to-blue-950/40",
+            badge: "bg-blue-600 text-white",
+            iconBg: "from-blue-500 to-sky-600",
           },
           {
             label: "AYT",
-            color: "orange",
-            description: "Alan Yeterlilik Testi - SAY (80 soru)",
-            codes: [
-              "ayt-matematik",
-              "ayt-geometri",
-              "ayt-fizik",
-              "ayt-kimya",
-              "ayt-biyoloji",
-            ] as SubjectCode[],
+            full: "AYT - Alan Yeterlilik Testi (SAY)",
+            codes: (Object.values(SUBJECTS) as any[])
+              .filter((s) => s.group === "AYT")
+              .map((s) => s.code) as SubjectCode[],
+            colorClasses: "border-orange-300 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50 dark:border-orange-900/60 dark:from-orange-950/40 dark:via-amber-950/30 dark:to-orange-950/40",
+            badge: "bg-orange-600 text-white",
+            iconBg: "from-orange-500 to-amber-600",
           },
-        ]).map((section) => (
-          <div key={section.label}>
-            <div className="mb-3 flex items-center gap-2">
-              <span
-                className={`rounded-md px-2.5 py-1 text-xs font-bold ${
-                  section.color === "blue"
-                    ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-                    : "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
-                }`}
-              >
-                {section.label}
-              </span>
-              <span className="text-xs text-slate-500">{section.description}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
-              {section.codes.map((code) => {
-                const sub = SUBJECTS[code];
-                const prog = getTopicProgress(code);
-                const p = percent(prog.completed, prog.total);
-                const active = subjectFilter === code;
-                return (
-                  <button
-                    key={code}
-                    onClick={() => setSubjectFilter(active ? "all" : code)}
-                    className={`group relative overflow-hidden rounded-2xl border p-4 text-left transition-all ${
-                      active
-                        ? "border-transparent shadow-lg"
-                        : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
-                    }`}
-                    style={active ? { background: `${sub?.color}15`, borderColor: sub?.color } : {}}
+        ]).map((section) => {
+          const subList = section.codes
+            .map((c) => SUBJECTS[c])
+            .filter(Boolean) as any[];
+          const totalTopics = subList.reduce((s, x) => s + (x.totalTopics || 0), 0);
+          const totalQ = subList.reduce((s, x) => s + (x.questionCount || 0), 0);
+          const totalCompleted = subList.reduce(
+            (s, x) => s + getTopicProgress(x.code).completed,
+            0
+          );
+          const totalAll = subList.reduce(
+            (s, x) => s + getTopicProgress(x.code).total,
+            0
+          );
+          const sectionPct = percent(totalCompleted, totalAll);
+          return (
+            <div
+              key={section.label}
+              className={`rounded-2xl border-2 p-4 md:p-5 ${section.colorClasses}`}
+            >
+              <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${section.iconBg} text-base font-bold text-white shadow-md`}
                   >
-                    <div
-                      className="absolute inset-x-0 top-0 h-1"
-                      style={{ background: sub?.color }}
-                    />
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {sub?.exam} • {sub?.questionCount} soru
+                    {section.label}
+                  </div>
+                  <div>
+                    <div className="text-base font-bold text-slate-900 dark:text-slate-50">
+                      {section.full}
                     </div>
-                    <div className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-50">
-                      {sub?.name}
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+                      <span>
+                        <b className="text-slate-900 dark:text-slate-100">{subList.length}</b> ders
+                      </span>
+                      <span>•</span>
+                      <span>
+                        <b className="text-slate-900 dark:text-slate-100">{totalQ}</b> soru
+                      </span>
+                      <span>•</span>
+                      <span>
+                        <b className="text-slate-900 dark:text-slate-100">{totalTopics}</b> konu
+                      </span>
                     </div>
-                    <div className="mt-3">
-                      <Progress value={p} color={sub?.color} size="sm" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                      {section.label} İlerleme
                     </div>
-                    <div className="mt-2 flex items-center justify-between text-[10px]">
-                      <span className="text-slate-500">{prog.completed}/{prog.total}</span>
-                      <span className="font-semibold tabular-nums" style={{ color: sub?.color }}>%{p}</span>
+                    <div className="text-xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
+                      %{sectionPct}
                     </div>
-                  </button>
-                );
-              })}
+                  </div>
+                  <div className="hidden md:block md:w-32">
+                    <Progress value={sectionPct} />
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+                {section.codes.map((code) => {
+                  const sub = SUBJECTS[code];
+                  const prog = getTopicProgress(code);
+                  const p = percent(prog.completed, prog.total);
+                  const active = subjectFilter === code;
+                  return (
+                    <button
+                      key={code}
+                      onClick={() => setSubjectFilter(active ? "all" : code)}
+                      className={`group relative overflow-hidden rounded-2xl border bg-white p-4 text-left transition-all dark:bg-slate-900 ${
+                        active
+                          ? "shadow-lg ring-2"
+                          : "border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
+                      }`}
+                      style={
+                        active
+                          ? ({ borderColor: sub?.color, "--tw-ring-color": sub?.color } as any)
+                          : {}
+                      }
+                    >
+                      <div
+                        className="absolute inset-x-0 top-0 h-1"
+                        style={{ background: sub?.color }}
+                      />
+                      <div className="flex items-center justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 tabular-nums dark:bg-slate-800">
+                          {sub?.questionCount} soru
+                        </span>
+                        <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${section.badge}`}>
+                          {sub?.exam}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 text-sm font-bold text-slate-900 dark:text-slate-50">
+                        {sub?.name}
+                      </div>
+                      <div className="mt-1 text-[11px] font-semibold tabular-nums text-slate-500">
+                        {prog.total} konu
+                      </div>
+                      <div className="mt-3">
+                        <Progress value={p} color={sub?.color} size="sm" />
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[10px]">
+                        <span className="text-slate-500 tabular-nums">
+                          {prog.completed}/{prog.total}
+                        </span>
+                        <span
+                          className="font-bold tabular-nums"
+                          style={{ color: sub?.color }}
+                        >
+                          %{p}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Filters */}

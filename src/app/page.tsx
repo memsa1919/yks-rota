@@ -217,54 +217,62 @@ function QuickActions() {
 
 function SubjectProgress() {
   const { getTopicProgress } = useStore();
-  const tytSubjects = [
-    "turkce",
-    "tyt-matematik",
-    "tyt-geometri",
-    "tyt-fizik",
-    "tyt-kimya",
-    "tyt-biyoloji",
-    "tyt-tarih",
-    "tyt-cografya",
-    "tyt-felsefe",
-    "tyt-din",
-  ] as const;
-  const aytSubjects = [
-    "ayt-matematik",
-    "ayt-geometri",
-    "ayt-fizik",
-    "ayt-kimya",
-    "ayt-biyoloji",
-  ] as const;
+  const tytSubjects = (Object.values(SUBJECTS) as any[]).filter((s) => s.group === "TYT");
+  const aytSubjects = (Object.values(SUBJECTS) as any[]).filter((s) => s.group === "AYT");
 
-  const renderRow = (code: string) => {
-    const sub = SUBJECTS[code];
-    const prog = getTopicProgress(code as any);
+  const renderRow = (sub: any) => {
+    const prog = getTopicProgress(sub.code);
     const p = percent(prog.completed, prog.total);
     return (
-      <div key={code}>
+      <div key={sub.code} className="rounded-lg bg-white/70 p-2.5 dark:bg-slate-900/40">
         <div className="mb-1.5 flex items-center justify-between text-sm">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <div
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ background: sub?.color }}
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ background: sub.color }}
             />
-            <span className="font-medium text-slate-700 dark:text-slate-300">{sub?.name}</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                sub?.group === "AYT"
-                  ? "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
-                  : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-              }`}
-            >
-              {sub?.group}
+            <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{sub.name}</span>
+            <span className="shrink-0 rounded-md bg-slate-200/60 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              {prog.total} konu
             </span>
           </div>
-          <span className="tabular-nums text-xs text-slate-500">
+          <span className="shrink-0 tabular-nums text-xs font-semibold text-slate-600 dark:text-slate-300">
             {prog.completed}/{prog.total}
           </span>
         </div>
-        <Progress value={p} color={sub?.color} />
+        <Progress value={p} color={sub.color} />
+      </div>
+    );
+  };
+
+  const SectionBlock = ({ group, label, full, sub, subjects, colorClasses, iconColor }: any) => {
+    const totalTopics = subjects.reduce((s: number, x: any) => s + (x.totalTopics || 0), 0);
+    const totalQ = subjects.reduce((s: number, x: number) => s + x, 0);
+    const totalCompleted = subjects.reduce((s: number, x: any) => s + getTopicProgress(x.code).completed, 0);
+    const totalAvail = subjects.reduce((s: number, x: any) => s + getTopicProgress(x.code).total, 0);
+    const sectionPct = percent(totalCompleted, totalAvail);
+    return (
+      <div className={`rounded-2xl border-2 p-4 ${colorClasses}`}>
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${iconColor} text-sm font-bold text-white shadow-md`}>
+              {label}
+            </div>
+            <div>
+              <div className="text-sm font-bold text-slate-900 dark:text-slate-50">{full}</div>
+              <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                {sub}
+              </div>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">{label} İlerleme</div>
+            <div className="text-lg font-bold tabular-nums text-slate-900 dark:text-slate-50">%{sectionPct}</div>
+          </div>
+        </div>
+        <div className="space-y-2">
+          {subjects.map(renderRow)}
+        </div>
       </div>
     );
   };
@@ -273,34 +281,35 @@ function SubjectProgress() {
     <Card>
       <CardContent className="p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">Ders İlerlemesi (SAY)</h3>
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">Ders İlerlemesi (SAY)</h3>
+            <p className="text-xs text-slate-500">MEB 2026 resmi konu listesi (10 TYT + 5 AYT dersi)</p>
+          </div>
           <Link href="/konular">
             <Button variant="ghost" size="sm">
               Detay <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           </Link>
         </div>
-        <div className="mb-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-              TYT
-            </span>
-            <span className="text-xs text-slate-500">10 ders (120 soru)</span>
-          </div>
-          <div className="space-y-3">
-            {tytSubjects.map(renderRow)}
-          </div>
-        </div>
-        <div>
-          <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-md bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-              AYT
-            </span>
-            <span className="text-xs text-slate-500">SAY - 5 ders (80 soru)</span>
-          </div>
-          <div className="space-y-3">
-            {aytSubjects.map(renderRow)}
-          </div>
+        <div className="space-y-4">
+          <SectionBlock
+            group="TYT"
+            label="TYT"
+            full="TYT - Temel Yeterlilik Testi"
+            sub={`10 ders • 120 soru • ${tytSubjects.reduce((s: number, x: any) => s + x.totalTopics, 0)} konu`}
+            subjects={tytSubjects}
+            colorClasses="border-blue-200 bg-gradient-to-br from-blue-50 via-sky-50 to-blue-50 dark:border-blue-900/60 dark:from-blue-950/40 dark:via-sky-950/30 dark:to-blue-950/40"
+            iconColor="from-blue-500 to-sky-600"
+          />
+          <SectionBlock
+            group="AYT"
+            label="AYT"
+            full="AYT - Alan Yeterlilik Testi"
+            sub={`SAY - 5 ders • 80 soru • ${aytSubjects.reduce((s: number, x: any) => s + x.totalTopics, 0)} konu`}
+            subjects={aytSubjects}
+            colorClasses="border-orange-200 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50 dark:border-orange-900/60 dark:from-orange-950/40 dark:via-amber-950/30 dark:to-orange-950/40"
+            iconColor="from-orange-500 to-amber-600"
+          />
         </div>
       </CardContent>
     </Card>

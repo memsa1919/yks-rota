@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# YKS Rota - 2026 YKS Hazırlık Asistanı
 
-## Getting Started
+Oğlunuz için kişisel YKS çalışma asistanı. SAY alanına özel, 12. sınıf öğrencileri için tasarlandı.
 
-First, run the development server:
+## Özellikler
+
+- **Canlı Geri Sayım** — YKS 2026 sınavına kalan süre (20-21 Haziran 2026)
+- **Hedef Takibi** — SAY puanı, sıralama, üniversite, bölüm
+- **Konu Takibi** — 2026 MEB müfredatına göre 233 konu (TYT + AYT SAY)
+- **Yaz Kampı** — 12 haftalık önceden yüklenmiş program (Haziran-Eylül 2026)
+- **Haftalık Program** — Ders, konu, tekrar, deneme, video kategorili
+- **Pomodoro Timer** — 25 dk çalışma + 5 dk mola, sesli uyarı, ortam sesleri
+- **Deneme Analizi** — TYT+AYT netleri, puan tahmini, trend grafikleri, radar chart
+- **İstatistikler** — Günlük/haftalık çalışma süresi, ders dağılımı, verimlilik skoru
+- **Rozet Sistemi** — 18 rozet (seri, konu, pomodoro, deneme, özel)
+- **Veli Paneli** — 4 haneli PIN korumalı, haftalık özet, motivasyon mesajları
+- **PWA** — Telefona uygulama gibi yüklenebilir, offline çalışır
+- **LocalStorage** — Tüm veriler tarayıcıda, hesap gerekmez
+
+## Teknoloji
+
+- **Next.js 16** (App Router, Turbopack, Server/Client Components)
+- **React 19.2**
+- **TypeScript 5** (strict)
+- **Tailwind CSS v4**
+- **Zustand** (state + localStorage persist)
+- **Recharts** (grafikler)
+- **Framer Motion** (animasyonlar)
+- **Lucide React** (ikonlar)
+- **date-fns** (tarih yardımcıları, Türkçe locale)
+
+## Geliştirme
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm run start    # production server
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+[Vercel](https://vercel.com) için optimize edildi. Repo'yu bağlayın, otomatik deploy olur.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Veri Yedekleme
 
-## Learn More
+Ayarlar → JSON İndir ile tüm veriler yedeklenebilir. Tarayıcı verilerini silersen yedek olmadan kaybolur.
 
-To learn more about Next.js, take a look at the following resources:
+## Lisans
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Kişisel kullanım için.

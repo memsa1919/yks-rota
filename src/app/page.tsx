@@ -217,7 +217,17 @@ function QuickActions() {
 
 function SubjectProgress() {
   const { getTopicProgress } = useStore();
-  const sAYSubjects = ["matematik", "geometri", "fizik", "kimya", "biyoloji", "turkce"];
+  const sAYSubjects = [
+    "matematik",
+    "geometri",
+    "tyt-fizik",
+    "fizik",
+    "tyt-kimya",
+    "kimya",
+    "tyt-biyoloji",
+    "biyoloji",
+    "turkce",
+  ];
   return (
     <Card>
       <CardContent className="p-5">

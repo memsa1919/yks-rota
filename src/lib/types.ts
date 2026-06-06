@@ -5,13 +5,16 @@ export type SubjectCode =
   | "turkce"
   | "matematik"
   | "geometri"
-  | "fizik"
-  | "kimya"
-  | "biyoloji"
   | "tarih"
   | "cografya"
   | "felsefe"
-  | "din";
+  | "din"
+  | "tyt-fizik"
+  | "tyt-kimya"
+  | "tyt-biyoloji"
+  | "fizik"
+  | "kimya"
+  | "biyoloji";
 
 export type Field = "SAY" | "EA" | "SOZ" | "DIL";
 

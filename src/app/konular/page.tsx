@@ -82,7 +82,7 @@ export default function KonularPage() {
 
       {/* Subject cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-        {(["matematik", "geometri", "turkce", "fizik", "kimya", "biyoloji"] as SubjectCode[]).map((code) => {
+        {(["matematik", "geometri", "tyt-fizik", "fizik", "tyt-kimya", "kimya", "tyt-biyoloji", "biyoloji", "turkce"] as SubjectCode[]).map((code) => {
           const sub = SUBJECTS[code];
           const prog = getTopicProgress(code);
           const p = percent(prog.completed, prog.total);

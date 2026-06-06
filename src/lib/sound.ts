@@ -1,5 +1,6 @@
-// Basit ses efektleri yöneticisi (Web Audio API)
-// Modern tarayıcılarda AudioContext kullanıcı etkileşiminden sonra resume() gerektirir
+// Ses yöneticisi (Web Audio API)
+// - Ses efektleri: ton üretici
+// - Ortam sesleri: prosedürel (rain, forest, cafe, waves, whitenoise, fire)
 
 let _ctx: AudioContext | null = null;
 let _masterGain: GainNode | null = null;
@@ -16,7 +17,8 @@ function getCtx(): AudioContext | null {
     _masterGain = _ctx.createGain();
     _masterGain.gain.value = _volume;
     _masterGain.connect(_ctx.destination);
-  } catch {
+  } catch (e) {
+    console.error("AudioContext oluşturulamadı:", e);
     return null;
   }
   return _ctx;
@@ -27,9 +29,8 @@ export function unlockAudio() {
   const ctx = getCtx();
   if (!ctx) return;
   if (ctx.state === "suspended") {
-    ctx.resume().catch(() => {});
+    ctx.resume().catch((e) => console.warn("resume hatası:", e));
   }
-  // iOS / bazı tarayıcılar için silent oscillator trick
   try {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -39,7 +40,9 @@ export function unlockAudio() {
     osc.start();
     osc.stop(ctx.currentTime + 0.001);
     _unlocked = true;
-  } catch {}
+  } catch (e) {
+    console.warn("unlockAudio hatası:", e);
+  }
 }
 
 export function setSoundVolume(v: number) {
@@ -47,85 +50,63 @@ export function setSoundVolume(v: number) {
   if (_masterGain) _masterGain.gain.value = _volume;
 }
 
-function playTone(
-  freq: number,
-  duration: number,
-  type: OscillatorType = "sine",
-  startOffset = 0,
-  level = 1.0
-) {
+// ---------- SES EFEKTLERİ (kısa tonlar) ----------
+
+function tone(opts: {
+  freq: number;
+  duration: number;
+  type?: OscillatorType;
+  delay?: number;
+  level?: number;
+  freqEnd?: number;
+  attack?: number;
+}) {
   const ctx = getCtx();
   if (!ctx || !_masterGain) return;
-  if (ctx.state === "suspended") {
-    ctx.resume().catch(() => {});
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  const t0 = ctx.currentTime + (opts.delay || 0);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = opts.type || "sine";
+  osc.frequency.setValueAtTime(opts.freq, t0);
+  if (opts.freqEnd != null) {
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(0.01, opts.freqEnd),
+      t0 + opts.duration
+    );
   }
-  try {
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    osc.connect(g);
-    g.connect(_masterGain);
-    const t = ctx.currentTime + startOffset;
-    const target = Math.max(0.0001, _volume * level);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(target, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.start(t);
-    osc.stop(t + duration);
-  } catch {}
+  const level = (opts.level ?? 1) * _volume;
+  const atk = opts.attack ?? 0.01;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(level, t0 + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.duration);
+  osc.connect(g);
+  g.connect(_masterGain);
+  osc.start(t0);
+  osc.stop(t0 + opts.duration + 0.02);
 }
 
-export const Sound = {
-  click() {
-    playTone(880, 0.06, "square", 0, 0.4);
-  },
-  success() {
-    playTone(523.25, 0.12, "sine", 0, 0.5);
-    playTone(659.25, 0.12, "sine", 0.1, 0.5);
-    playTone(783.99, 0.22, "sine", 0.2, 0.5);
-  },
-  achievement() {
-    playTone(523.25, 0.1, "triangle", 0, 0.6);
-    playTone(659.25, 0.1, "triangle", 0.08, 0.6);
-    playTone(783.99, 0.1, "triangle", 0.16, 0.6);
-    playTone(1046.5, 0.3, "triangle", 0.24, 0.6);
-  },
-  finish() {
-    playTone(660, 0.3, "sine", 0, 0.6);
-    playTone(660, 0.3, "sine", 0.4, 0.6);
-    playTone(880, 0.5, "sine", 0.8, 0.6);
-  },
-  tick() {
-    playTone(1200, 0.03, "square", 0, 0.3);
-  },
-  break() {
-    playTone(440, 0.2, "sine", 0, 0.5);
-    playTone(330, 0.3, "sine", 0.15, 0.5);
-  },
-  error() {
-    playTone(220, 0.15, "sawtooth", 0, 0.5);
-    playTone(180, 0.2, "sawtooth", 0.12, 0.5);
-  },
-};
-
-// --- Ambient ses üretici (Web Audio API, prosedürel) ---
-// Dosya gerektirmez, offline çalışır, küçük boyut
-
-export type AmbientId = "rain" | "forest" | "cafe" | "waves" | "whitenoise" | "fire";
-
-let _ambientNodes: { stop: () => void } | null = null;
-
-function makeNoiseBuffer(ctx: AudioContext, type: "white" | "pink" | "brown") {
-  const sampleRate = ctx.sampleRate;
-  const length = sampleRate * 4;
-  const buffer = ctx.createBuffer(1, length, sampleRate);
-  const data = buffer.getChannelData(0);
-  if (type === "white") {
-    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-  } else if (type === "pink") {
+function noiseBurst(opts: {
+  duration: number;
+  delay?: number;
+  level?: number;
+  type?: "white" | "pink";
+  highpass?: number;
+  lowpass?: number;
+  bandpass?: number;
+  Q?: number;
+  attack?: number;
+}) {
+  const ctx = getCtx();
+  if (!ctx || !_masterGain) return;
+  if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  const t0 = ctx.currentTime + (opts.delay || 0);
+  const len = Math.max(1, Math.floor(ctx.sampleRate * opts.duration));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  if (opts.type === "pink") {
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-    for (let i = 0; i < length; i++) {
+    for (let i = 0; i < len; i++) {
       const w = Math.random() * 2 - 1;
       b0 = 0.99886 * b0 + w * 0.0555179;
       b1 = 0.99332 * b1 + w * 0.0750759;
@@ -133,574 +114,499 @@ function makeNoiseBuffer(ctx: AudioContext, type: "white" | "pink" | "brown") {
       b3 = 0.86650 * b3 + w * 0.3104856;
       b4 = 0.55000 * b4 + w * 0.5329522;
       b5 = -0.7616 * b5 - w * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+      d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.5;
       b6 = w * 0.115926;
     }
   } else {
-    let last = 0;
-    for (let i = 0; i < length; i++) {
-      const w = Math.random() * 2 - 1;
-      data[i] = (last + 0.02 * w) / 1.02;
-      last = data[i] * 3.5;
-    }
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const g = ctx.createGain();
+  const level = (opts.level ?? 1) * _volume;
+  const atk = opts.attack ?? 0.005;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(level, t0 + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.duration);
+  let last: AudioNode = src;
+  if (opts.highpass) {
+    const f = ctx.createBiquadFilter();
+    f.type = "highpass";
+    f.frequency.value = opts.highpass;
+    last.connect(f);
+    last = f;
+  }
+  if (opts.lowpass) {
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = opts.lowpass;
+    last.connect(f);
+    last = f;
+  }
+  if (opts.bandpass) {
+    const f = ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.value = opts.bandpass;
+    f.Q.value = opts.Q ?? 1;
+    last.connect(f);
+    last = f;
+  }
+  last.connect(g);
+  g.connect(_masterGain);
+  src.start(t0);
+}
+
+export const Sound = {
+  click() { tone({ freq: 880, duration: 0.06, type: "square", level: 0.4 }); },
+  success() {
+    tone({ freq: 523.25, duration: 0.12, type: "sine", delay: 0,    level: 0.5 });
+    tone({ freq: 659.25, duration: 0.12, type: "sine", delay: 0.1,  level: 0.5 });
+    tone({ freq: 783.99, duration: 0.22, type: "sine", delay: 0.2,  level: 0.5 });
+  },
+  achievement() {
+    tone({ freq: 523.25,  duration: 0.1, type: "triangle", delay: 0,    level: 0.6 });
+    tone({ freq: 659.25,  duration: 0.1, type: "triangle", delay: 0.08, level: 0.6 });
+    tone({ freq: 783.99,  duration: 0.1, type: "triangle", delay: 0.16, level: 0.6 });
+    tone({ freq: 1046.5,  duration: 0.3, type: "triangle", delay: 0.24, level: 0.6 });
+  },
+  finish() {
+    tone({ freq: 660, duration: 0.3, type: "sine", delay: 0,   level: 0.6 });
+    tone({ freq: 660, duration: 0.3, type: "sine", delay: 0.4, level: 0.6 });
+    tone({ freq: 880, duration: 0.5, type: "sine", delay: 0.8, level: 0.6 });
+  },
+  tick() { tone({ freq: 1200, duration: 0.03, type: "square", level: 0.3 }); },
+  break() {
+    tone({ freq: 440, duration: 0.2, type: "sine", delay: 0,    level: 0.5 });
+    tone({ freq: 330, duration: 0.3, type: "sine", delay: 0.15, level: 0.5 });
+  },
+  error() {
+    tone({ freq: 220, duration: 0.15, type: "sawtooth", delay: 0,    level: 0.5 });
+    tone({ freq: 180, duration: 0.2,  type: "sawtooth", delay: 0.12, level: 0.5 });
+  },
+};
+
+// ---------- ORTAM SESLERİ (prosedürel, sürekli) ----------
+
+export type AmbientId = "rain" | "forest" | "cafe" | "waves" | "whitenoise" | "fire";
+
+let _ambientNodes: { stop: () => void } | null = null;
+
+// --- Doğru brown noise (DC klempli) ---
+function makeBrownBuffer(ctx: AudioContext) {
+  const length = ctx.sampleRate * 4;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < length; i++) {
+    const w = Math.random() * 2 - 1;
+    last = (last + 0.02 * w);
+    if (last > 1) last = 1;
+    if (last < -1) last = -1;
+    data[i] = last;
   }
   return buffer;
 }
 
-function startNoiseSource(ctx: AudioContext, type: "white" | "pink" | "brown") {
-  const buffer = makeNoiseBuffer(ctx, type);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  source.start();
-  return source;
+function makePinkBuffer(ctx: AudioContext) {
+  const length = ctx.sampleRate * 4;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < length; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + w * 0.0555179;
+    b1 = 0.99332 * b1 + w * 0.0750759;
+    b2 = 0.96900 * b2 + w * 0.1538520;
+    b3 = 0.86650 * b3 + w * 0.3104856;
+    b4 = 0.55000 * b4 + w * 0.5329522;
+    b5 = -0.7616 * b5 - w * 0.0168980;
+    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.5;
+    b6 = w * 0.115926;
+  }
+  return buffer;
 }
+
+function makeWhiteBuffer(ctx: AudioContext) {
+  const length = ctx.sampleRate * 4;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+function loopedSource(ctx: AudioContext, buffer: AudioBuffer) {
+  const s = ctx.createBufferSource();
+  s.buffer = buffer;
+  s.loop = true;
+  s.start();
+  return s;
+}
+
+// --------- AMBİENT BAŞLAT ----------
 
 function startAmbient(id: AmbientId, volume: number): { stop: () => void } {
   const ctx = getCtx();
-  if (!ctx || !_masterGain) return { stop: () => {} };
+  if (!ctx || !_masterGain) {
+    console.warn("startAmbient: ctx yok");
+    return { stop: () => {} };
+  }
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
 
-  const ambientGain = ctx.createGain();
-  ambientGain.gain.value = 0;
-  ambientGain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.6);
-  ambientGain.connect(_masterGain);
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.5);
+  master.connect(_masterGain);
 
   const cleanupFns: Array<() => void> = [];
   let stopped = false;
 
-  const scheduleNext = (fn: () => void, delay: number) => {
+  const sched = (fn: () => void, ms: number) => {
     if (stopped) return;
     const id = window.setTimeout(() => {
       if (stopped) return;
-      try { fn(); } catch {}
-    }, delay);
+      try { fn(); } catch (e) { console.warn("ambient timer hatası:", e); }
+    }, ms);
     cleanupFns.push(() => window.clearTimeout(id));
   };
 
-  const build = () => {
-    if (id === "rain") {
-      const src = startNoiseSource(ctx, "white");
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 1200;
-      lp.Q.value = 0.7;
-      src.connect(lp);
-      lp.connect(ambientGain);
-      cleanupFns.push(() => { try { src.stop(); } catch {} });
-    } else if (id === "forest") {
-      // Rüzgar tabanı: pink noise + lowpass + yavaş LFO
-      const wind = startNoiseSource(ctx, "pink");
-      const windLp = ctx.createBiquadFilter();
-      windLp.type = "lowpass";
-      windLp.frequency.value = 500;
-      const windGain = ctx.createGain();
-      windGain.gain.value = 0.5;
-      wind.connect(windLp);
-      windLp.connect(windGain);
-      windGain.connect(ambientGain);
-      const windLfo = ctx.createOscillator();
-      const windLfoG = ctx.createGain();
-      windLfo.frequency.value = 0.12;
-      windLfoG.gain.value = 0.25;
-      windLfo.connect(windLfoG);
-      windLfoG.connect(windGain.gain);
-      windLfo.start();
-      cleanupFns.push(() => { try { wind.stop(); } catch {} });
-      cleanupFns.push(() => { try { windLfo.stop(); } catch {} });
+  // Her ses seviyesi ambient master ile çarpılır
+  const v = (lvl: number) => lvl; // 0..1
 
-      // Yaprak hışırtısı: white noise + bandpass yüksek frekans
-      const rustle = startNoiseSource(ctx, "white");
-      const rustleBp = ctx.createBiquadFilter();
-      rustleBp.type = "bandpass";
-      rustleBp.frequency.value = 4000;
-      rustleBp.Q.value = 1.2;
-      const rustleG = ctx.createGain();
-      rustleG.gain.value = 0.06;
-      rustle.connect(rustleBp);
-      rustleBp.connect(rustleG);
-      rustleG.connect(ambientGain);
-      cleanupFns.push(() => { try { rustle.stop(); } catch {} });
+  // ----- RAIN -----
+  if (id === "rain") {
+    const src = loopedSource(ctx, makeWhiteBuffer(ctx));
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 1500;
+    const g = ctx.createGain();
+    g.gain.value = v(0.55);
+    src.connect(lp); lp.connect(g); g.connect(master);
+    cleanupFns.push(() => { try { src.stop(); } catch {} });
+  }
 
-      // Kuş warble (frekans kayma): sine + exponentialRamp
-      const birdWarble = () => {
+  // ----- FOREST -----
+  if (id === "forest") {
+    // 1) Rüzgar tabanı: brown + lowpass + LFO
+    const wind = loopedSource(ctx, makeBrownBuffer(ctx));
+    const windLp = ctx.createBiquadFilter();
+    windLp.type = "lowpass";
+    windLp.frequency.value = 400;
+    const windG = ctx.createGain();
+    windG.gain.value = v(0.6);
+    wind.connect(windLp); windLp.connect(windG); windG.connect(master);
+    const windLfo = ctx.createOscillator();
+    const windLfoG = ctx.createGain();
+    windLfo.frequency.value = 0.13;
+    windLfoG.gain.value = 0.35;
+    windLfo.connect(windLfoG); windLfoG.connect(windG.gain);
+    windLfo.start();
+    cleanupFns.push(() => { try { wind.stop(); } catch {} });
+    cleanupFns.push(() => { try { windLfo.stop(); } catch {} });
+
+    // 2) Yaprak hışırtısı: white + bandpass 4kHz
+    const rustle = loopedSource(ctx, makeWhiteBuffer(ctx));
+    const rustleBp = ctx.createBiquadFilter();
+    rustleBp.type = "bandpass";
+    rustleBp.frequency.value = 4500;
+    rustleBp.Q.value = 1.2;
+    const rustleG = ctx.createGain();
+    rustleG.gain.value = v(0.18);
+    rustle.connect(rustleBp); rustleBp.connect(rustleG); rustleG.connect(master);
+    cleanupFns.push(() => { try { rustle.stop(); } catch {} });
+
+    // 3) Kuş warble: sine + frekans kayması
+    const birdWarble = () => {
+      if (stopped) return;
+      tone({
+        freq: 2400 + Math.random() * 1600,
+        freqEnd: (2400 + Math.random() * 1600) * (0.5 + Math.random() * 0.6),
+        duration: 0.25 + Math.random() * 0.15,
+        type: "sine",
+        level: 0.35,
+      });
+      sched(birdWarble, 1500 + Math.random() * 3500);
+    };
+
+    // 4) Kuş chirp: kısa yüksek triangle
+    const birdChirp = () => {
+      if (stopped) return;
+      tone({
+        freq: 3000 + Math.random() * 1500,
+        duration: 0.08 + Math.random() * 0.05,
+        type: "triangle",
+        level: 0.25,
+      });
+      sched(birdChirp, 2500 + Math.random() * 4500);
+    };
+
+    // 5) Cırcır böceği: pulsed high freq
+    const cricket = () => {
+      if (stopped) return;
+      noiseBurst({
+        duration: 0.04,
+        level: 0.4,
+        bandpass: 4500,
+        Q: 5,
+      });
+      sched(() => {
         if (stopped) return;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "sine";
-        const f0 = 2200 + Math.random() * 1800;
-        osc.frequency.setValueAtTime(f0, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(f0 * (0.5 + Math.random() * 0.6), ctx.currentTime + 0.25);
-        osc.connect(g);
-        g.connect(ambientGain);
-        const t = ctx.currentTime;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.2, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-        osc.start(t);
-        osc.stop(t + 0.32);
-        scheduleNext(birdWarble, 800 + Math.random() * 3000);
-      };
-
-      // Kuş chirp (kısa, tek nota)
-      const birdChirp = () => {
+        noiseBurst({ duration: 0.04, level: 0.4, bandpass: 4500, Q: 5 });
+      }, 90);
+      sched(() => {
         if (stopped) return;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = 3000 + Math.random() * 1500;
-        osc.connect(g);
-        g.connect(ambientGain);
-        const t = ctx.currentTime;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.18, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
-        osc.start(t);
-        osc.stop(t + 0.12);
-        scheduleNext(birdChirp, 2000 + Math.random() * 5000);
-      };
+        noiseBurst({ duration: 0.04, level: 0.4, bandpass: 4500, Q: 5 });
+      }, 180);
+      sched(cricket, 1500 + Math.random() * 2500);
+    };
 
-      // Cırcır böceği (yüksek frekans periyodik darbe)
-      const cricket = () => {
-        if (stopped) return;
-        const burst = ctx.createBufferSource();
-        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.04, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) {
-          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.3));
-        }
-        burst.buffer = buf;
-        const bp = ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.value = 4500;
-        bp.Q.value = 4;
-        const g = ctx.createGain();
-        g.gain.value = 0.12;
-        burst.connect(bp);
-        bp.connect(g);
-        g.connect(ambientGain);
-        burst.start();
-        // 3 darbe peş peşe
-        scheduleNext(() => {
-          if (stopped) return;
-          const b2 = ctx.createBufferSource();
-          b2.buffer = buf;
-          b2.connect(bp);
-          b2.start();
-        }, 90);
-        scheduleNext(() => {
-          if (stopped) return;
-          const b3 = ctx.createBufferSource();
-          b3.buffer = buf;
-          b3.connect(bp);
-          b3.start();
-        }, 180);
-        scheduleNext(cricket, 1500 + Math.random() * 2500);
-      };
+    sched(birdWarble, 500);
+    sched(birdChirp, 2200);
+    sched(cricket, 3500);
+  }
 
-      scheduleNext(birdWarble, 600);
-      scheduleNext(birdChirp, 2200);
-      scheduleNext(cricket, 4000);
-    } else if (id === "cafe") {
-      // Konuşma mırıltısı: brown noise + bandpass 200-900Hz
-      const murmur1 = startNoiseSource(ctx, "brown");
-      const bp1 = ctx.createBiquadFilter();
-      bp1.type = "bandpass";
-      bp1.frequency.value = 350;
-      bp1.Q.value = 0.5;
-      const g1 = ctx.createGain();
-      g1.gain.value = 0.4;
-      murmur1.connect(bp1);
-      bp1.connect(g1);
-      g1.connect(ambientGain);
-      cleanupFns.push(() => { try { murmur1.stop(); } catch {} });
+  // ----- CAFE -----
+  if (id === "cafe") {
+    // 1) Konuşma mırıltısı: brown + bandpass 350Hz
+    const murmur = loopedSource(ctx, makeBrownBuffer(ctx));
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 400;
+    bp.Q.value = 0.5;
+    const mG = ctx.createGain();
+    mG.gain.value = v(0.7);
+    murmur.connect(bp); bp.connect(mG); mG.connect(master);
+    cleanupFns.push(() => { try { murmur.stop(); } catch {} });
 
-      // Yüksek ses katmanı: pink noise + lowpass
-      const murmur2 = startNoiseSource(ctx, "pink");
-      const lp2 = ctx.createBiquadFilter();
-      lp2.type = "lowpass";
-      lp2.frequency.value = 1800;
-      const g2 = ctx.createGain();
-      g2.gain.value = 0.18;
-      murmur2.connect(lp2);
-      lp2.connect(g2);
-      g2.connect(ambientGain);
-      cleanupFns.push(() => { try { murmur2.stop(); } catch {} });
+    // 2) Yüksek frekans: pink + lowpass 1.8kHz
+    const high = loopedSource(ctx, makePinkBuffer(ctx));
+    const hLp = ctx.createBiquadFilter();
+    hLp.type = "lowpass";
+    hLp.frequency.value = 1800;
+    const hG = ctx.createGain();
+    hG.gain.value = v(0.3);
+    high.connect(hLp); hLp.connect(hG); hG.connect(master);
+    cleanupFns.push(() => { try { high.stop(); } catch {} });
 
-      // Bardak/tabak: çoklu harmonik + uzun decay
-      const clink = () => {
-        if (stopped) return;
-        const baseFreq = 1200 + Math.random() * 1800;
-        const harmonics = [1, 2.7, 4.2];
-        const amps = [0.4, 0.18, 0.08];
-        const t = ctx.currentTime;
-        const masterG = ctx.createGain();
-        masterG.gain.setValueAtTime(0, t);
-        masterG.gain.linearRampToValueAtTime(0.35, t + 0.005);
-        masterG.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-        masterG.connect(ambientGain);
-        const oscs: OscillatorNode[] = [];
-        harmonics.forEach((h, i) => {
-          const osc = ctx.createOscillator();
-          osc.type = i === 0 ? "sine" : "triangle";
-          osc.frequency.value = baseFreq * h + (Math.random() - 0.5) * 50;
-          const og = ctx.createGain();
-          og.gain.value = amps[i];
-          osc.connect(og);
-          og.connect(masterG);
-          osc.start(t);
-          osc.stop(t + 0.7);
-          oscs.push(osc);
-        });
-        scheduleNext(clink, 3000 + Math.random() * 7000);
-      };
+    // 3) Bardak clink: 3 harmonik
+    const clink = () => {
+      if (stopped) return;
+      const base = 1200 + Math.random() * 1800;
+      tone({ freq: base,        duration: 0.55, type: "sine",     level: 0.4 });
+      tone({ freq: base * 2.7,  duration: 0.45, type: "triangle", level: 0.18 });
+      tone({ freq: base * 4.2,  duration: 0.35, type: "triangle", level: 0.08 });
+      sched(clink, 2500 + Math.random() * 6000);
+    };
 
-      // Kaşık: kısa triangle, metalik
-      const spoon = () => {
-        if (stopped) return;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = 2400 + Math.random() * 1200;
-        osc.connect(g);
-        g.connect(ambientGain);
-        const t = ctx.currentTime;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.15, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-        osc.start(t);
-        osc.stop(t + 0.22);
-        scheduleNext(spoon, 8000 + Math.random() * 15000);
-      };
+    // 4) Kaşık
+    const spoon = () => {
+      if (stopped) return;
+      tone({ freq: 2400 + Math.random() * 1200, duration: 0.18, type: "triangle", level: 0.25 });
+      sched(spoon, 8000 + Math.random() * 12000);
+    };
 
-      // Espresso makinesi: white noise burst + bandpass, orta uzunlukta
-      const espresso = () => {
-        if (stopped) return;
-        const burst = ctx.createBufferSource();
-        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.8, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) {
-          // Hissing: orta yüksek frekans ağırlıklı
-          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.7));
-        }
-        burst.buffer = buf;
-        const bp = ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.value = 3500;
-        bp.Q.value = 1.5;
-        const g = ctx.createGain();
-        g.gain.value = 0.2;
-        burst.connect(bp);
-        bp.connect(g);
-        g.connect(ambientGain);
-        burst.start();
-        scheduleNext(espresso, 18000 + Math.random() * 20000);
-      };
+    // 5) Espresso makinesi: uzun hiss burst
+    const espresso = () => {
+      if (stopped) return;
+      noiseBurst({ duration: 0.8, type: "white", level: 0.35, bandpass: 3500, Q: 1.5, attack: 0.05 });
+      sched(espresso, 18000 + Math.random() * 20000);
+    };
 
-      // Arka plan tabak takırtısı (uzak, düşük)
-      const distantClatter = () => {
-        if (stopped) return;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "square";
-        osc.frequency.value = 800 + Math.random() * 400;
-        osc.connect(g);
-        g.connect(ambientGain);
-        const t = ctx.currentTime;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.06, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-        osc.start(t);
-        osc.stop(t + 0.09);
-        scheduleNext(distantClatter, 5000 + Math.random() * 8000);
-      };
+    // 6) Uzak tabak
+    const clatter = () => {
+      if (stopped) return;
+      tone({ freq: 800 + Math.random() * 400, duration: 0.07, type: "square", level: 0.1 });
+      sched(clatter, 5000 + Math.random() * 8000);
+    };
 
-      scheduleNext(clink, 1500);
-      scheduleNext(spoon, 5000);
-      scheduleNext(espresso, 8000);
-      scheduleNext(distantClatter, 4000);
-    } else if (id === "waves") {
-      // Brown noise taban + lowpass
-      const src = startNoiseSource(ctx, "brown");
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 800;
-      const waveGain = ctx.createGain();
-      waveGain.gain.value = 0;
-      src.connect(lp);
-      lp.connect(waveGain);
-      waveGain.connect(ambientGain);
-      cleanupFns.push(() => { try { src.stop(); } catch {} });
+    sched(clink, 1500);
+    sched(spoon, 5000);
+    sched(espresso, 8000);
+    sched(clatter, 4000);
+  }
 
-      // İki yavaş LFO (farklı hızlarda dalgalar için doğal varyasyon)
-      const lfo1 = ctx.createOscillator();
-      const lfo1G = ctx.createGain();
-      lfo1.frequency.value = 0.11;
-      lfo1G.gain.value = 0.6;
-      lfo1.connect(lfo1G);
-      lfo1G.connect(waveGain.gain);
-      lfo1.start();
-      cleanupFns.push(() => { try { lfo1.stop(); } catch {} });
+  // ----- WAVES -----
+  if (id === "waves") {
+    // 1) Base: brown + lowpass 800Hz, iki LFO ile modüle
+    const base = loopedSource(ctx, makeBrownBuffer(ctx));
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 800;
+    const baseG = ctx.createGain();
+    baseG.gain.value = v(0.8);
+    base.connect(lp); lp.connect(baseG); baseG.connect(master);
+    cleanupFns.push(() => { try { base.stop(); } catch {} });
 
-      const lfo2 = ctx.createOscillator();
-      const lfo2G = ctx.createGain();
-      lfo2.frequency.value = 0.17;
-      lfo2G.gain.value = 0.3;
-      lfo2.connect(lfo2G);
-      lfo2G.connect(waveGain.gain);
-      lfo2.start();
-      cleanupFns.push(() => { try { lfo2.stop(); } catch {} });
+    // iki LFO (farklı hızlarda)
+    const lfo1 = ctx.createOscillator();
+    const lfo1G = ctx.createGain();
+    lfo1.frequency.value = 0.11;
+    lfo1G.gain.value = 0.5;
+    lfo1.connect(lfo1G); lfo1G.connect(baseG.gain);
+    lfo1.start();
+    cleanupFns.push(() => { try { lfo1.stop(); } catch {} });
 
-      // Foam sizzle (yüksek frekans köpük): sadece dalga peak'lerinde
-      const foam = startNoiseSource(ctx, "white");
-      const foamHp = ctx.createBiquadFilter();
-      foamHp.type = "highpass";
-      foamHp.frequency.value = 2500;
-      const foamG = ctx.createGain();
-      foamG.gain.value = 0;
-      foam.connect(foamHp);
-      foamHp.connect(foamG);
-      foamG.connect(ambientGain);
-      cleanupFns.push(() => { try { foam.stop(); } catch {} });
+    const lfo2 = ctx.createOscillator();
+    const lfo2G = ctx.createGain();
+    lfo2.frequency.value = 0.18;
+    lfo2G.gain.value = 0.25;
+    lfo2.connect(lfo2G); lfo2G.connect(baseG.gain);
+    lfo2.start();
+    cleanupFns.push(() => { try { lfo2.stop(); } catch {} });
 
-      // Foam LFO (dalga peak'leri ile senkronize)
-      const foamLfo = ctx.createOscillator();
-      const foamLfoG = ctx.createGain();
-      foamLfo.frequency.value = 0.11;
-      foamLfoG.gain.value = 0.08;
-      const foamOffset = ctx.createConstantSource();
-      foamOffset.offset.value = 0.05;
-      foamOffset.connect(foamG.gain);
-      foamOffset.start();
-      foamLfo.connect(foamLfoG);
-      foamLfoG.connect(foamG.gain);
-      foamLfo.start();
-      cleanupFns.push(() => { try { foamLfo.stop(); } catch {} });
-      cleanupFns.push(() => { try { foamOffset.stop(); } catch {} });
+    // 2) Foam sizzle: white + highpass 2.5kHz, LFO ile peak senkron
+    const foam = loopedSource(ctx, makeWhiteBuffer(ctx));
+    const foamHp = ctx.createBiquadFilter();
+    foamHp.type = "highpass";
+    foamHp.frequency.value = 2500;
+    const foamG = ctx.createGain();
+    foamG.gain.value = v(0.25);
+    foam.connect(foamHp); foamHp.connect(foamG); foamG.connect(master);
+    cleanupFns.push(() => { try { foam.stop(); } catch {} });
 
-      // Wave crash: ara sıra yüksek gürültü burst
-      const crash = () => {
-        if (stopped) return;
-        const burst = ctx.createBufferSource();
-        const buf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) {
-          // Dalga çarpması: başta yüksek, sonra azalan
-          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.5);
-        }
-        burst.buffer = buf;
-        const lp = ctx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.value = 1200;
-        const g = ctx.createGain();
-        g.gain.value = 0.25;
-        burst.connect(lp);
-        lp.connect(g);
-        g.connect(ambientGain);
-        burst.start();
-        scheduleNext(crash, 5000 + Math.random() * 5000);
-      };
-      scheduleNext(crash, 3000);
-    } else if (id === "whitenoise") {
-      const src = startNoiseSource(ctx, "white");
-      const g = ctx.createGain();
-      g.gain.value = 0.4;
-      src.connect(g);
-      g.connect(ambientGain);
-      cleanupFns.push(() => { try { src.stop(); } catch {} });
-    } else if (id === "fire") {
-      // Odun çıtırdaması (sürekli taban): brown noise + lowpass
-      const rumble = startNoiseSource(ctx, "brown");
-      const lp = ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 350;
-      const rumbleG = ctx.createGain();
-      rumbleG.gain.value = 0.5;
-      rumble.connect(lp);
-      lp.connect(rumbleG);
-      rumbleG.connect(ambientGain);
-      cleanupFns.push(() => { try { rumble.stop(); } catch {} });
+    const foamLfo = ctx.createOscillator();
+    const foamLfoG = ctx.createGain();
+    foamLfo.frequency.value = 0.11;
+    foamLfoG.gain.value = 0.15;
+    foamLfo.connect(foamLfoG); foamLfoG.connect(foamG.gain);
+    foamLfo.start();
+    cleanupFns.push(() => { try { foamLfo.stop(); } catch {} });
 
-      // Alev hışırtısı: pink noise + bandpass 600-1500
-      const hiss = startNoiseSource(ctx, "pink");
+    // 3) Wave crash: periyodik noise burst
+    const crash = () => {
+      if (stopped) return;
+      noiseBurst({ duration: 1.5, type: "white", level: 0.45, lowpass: 1200, attack: 0.02 });
+      sched(crash, 5000 + Math.random() * 5000);
+    };
+    sched(crash, 3000);
+  }
+
+  // ----- WHITENOISE -----
+  if (id === "whitenoise") {
+    const src = loopedSource(ctx, makeWhiteBuffer(ctx));
+    const g = ctx.createGain();
+    g.gain.value = v(0.4);
+    src.connect(g); g.connect(master);
+    cleanupFns.push(() => { try { src.stop(); } catch {} });
+  }
+
+  // ----- FIRE -----
+  if (id === "fire") {
+    // 1) Odun çıtırdaması tabanı: brown + lowpass 400Hz
+    const rumble = loopedSource(ctx, makeBrownBuffer(ctx));
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 400;
+    const rG = ctx.createGain();
+    rG.gain.value = v(0.7);
+    rumble.connect(lp); lp.connect(rG); rG.connect(master);
+    cleanupFns.push(() => { try { rumble.stop(); } catch {} });
+
+    // 2) Alev hışırtısı: pink + bandpass 1kHz
+    const hiss = loopedSource(ctx, makePinkBuffer(ctx));
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1000;
+    bp.Q.value = 0.8;
+    const hG = ctx.createGain();
+    hG.gain.value = v(0.35);
+    hiss.connect(bp); bp.connect(hG); hG.connect(master);
+    cleanupFns.push(() => { try { hiss.stop(); } catch {} });
+
+    // 3) Crackle: kısa noise burst (sık)
+    const crackle = () => {
+      if (stopped) return;
+      noiseBurst({
+        duration: 0.04 + Math.random() * 0.08,
+        type: "white",
+        level: 0.4 + Math.random() * 0.2,
+        highpass: 1500,
+        attack: 0.002,
+      });
+      sched(crackle, 100 + Math.random() * 700);
+    };
+
+    // 4) Wood pop: thump + noise burst
+    const pop = () => {
+      if (stopped) return;
+      tone({ freq: 120, freqEnd: 40, duration: 0.2, type: "sine", level: 0.5, attack: 0.005 });
+      noiseBurst({ duration: 0.2, type: "white", level: 0.4, highpass: 800, attack: 0.005 });
+      sched(pop, 4000 + Math.random() * 6000);
+    };
+
+    // 5) Whistling: bandpass + LFO
+    const whistle = () => {
+      if (stopped) return;
+      const dur = 1 + Math.random();
+      const t0 = ctx.currentTime;
+      const noiseBuf = makeWhiteBuffer(ctx);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
       const bp = ctx.createBiquadFilter();
       bp.type = "bandpass";
-      bp.frequency.value = 1000;
-      bp.Q.value = 0.8;
-      const hissG = ctx.createGain();
-      hissG.gain.value = 0.25;
-      hiss.connect(bp);
-      bp.connect(hissG);
-      hissG.connect(ambientGain);
-      cleanupFns.push(() => { try { hiss.stop(); } catch {} });
+      const baseF = 1800 + Math.random() * 1000;
+      bp.frequency.value = baseF;
+      bp.Q.value = 8;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.25, t0 + 0.1);
+      g.gain.setValueAtTime(0.25, t0 + dur - 0.1);
+      g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      lfo.frequency.value = 3 + Math.random() * 2;
+      lfoG.gain.value = baseF * 0.15;
+      lfo.connect(lfoG); lfoG.connect(bp.frequency);
+      src.connect(bp); bp.connect(g); g.connect(master);
+      lfo.start();
+      src.start();
+      lfo.stop(t0 + dur);
+      src.stop(t0 + dur);
+      sched(whistle, 5000 + Math.random() * 8000);
+    };
 
-      // Loud crackle: white noise burst (kısa, ani)
-      const crackle = () => {
-        if (stopped) return;
-        const burst = ctx.createBufferSource();
-        const len = Math.floor(ctx.sampleRate * (0.04 + Math.random() * 0.08));
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) {
-          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.3));
-        }
-        burst.buffer = buf;
-        const hp = ctx.createBiquadFilter();
-        hp.type = "highpass";
-        hp.frequency.value = 1500;
-        const g = ctx.createGain();
-        g.gain.value = 0.3 + Math.random() * 0.2;
-        burst.connect(hp);
-        hp.connect(g);
-        g.connect(ambientGain);
-        burst.start();
-        scheduleNext(crackle, 100 + Math.random() * 700);
-      };
+    // 6) Wood settle: uzun düşük rumble
+    const settle = () => {
+      if (stopped) return;
+      tone({ freq: 60, freqEnd: 30, duration: 1.5, type: "triangle", level: 0.45, attack: 0.05 });
+      sched(settle, 8000 + Math.random() * 10000);
+    };
 
-      // Wood pop (patlama): düşük frekans thump + noise burst
-      const pop = () => {
-        if (stopped) return;
-        const t = ctx.currentTime;
-        // thump
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(120, t);
-        osc.frequency.exponentialRampToValueAtTime(40, t + 0.15);
-        const og = ctx.createGain();
-        og.gain.setValueAtTime(0, t);
-        og.gain.linearRampToValueAtTime(0.4, t + 0.005);
-        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-        osc.connect(og);
-        og.connect(ambientGain);
-        osc.start(t);
-        osc.stop(t + 0.22);
-        // noise burst eşlik
-        const burst = ctx.createBufferSource();
-        const len = Math.floor(ctx.sampleRate * 0.2);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) {
-          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.25));
-        }
-        burst.buffer = buf;
-        const hp = ctx.createBiquadFilter();
-        hp.type = "highpass";
-        hp.frequency.value = 800;
-        const g = ctx.createGain();
-        g.gain.value = 0.3;
-        burst.connect(hp);
-        hp.connect(g);
-        g.connect(ambientGain);
-        burst.start(t);
-        scheduleNext(pop, 4000 + Math.random() * 6000);
-      };
+    // 7) Sparks: yüksek frekans sweep
+    const spark = () => {
+      if (stopped) return;
+      tone({
+        freq: 3500 + Math.random() * 1500,
+        freqEnd: 1500,
+        duration: 0.15,
+        type: "sawtooth",
+        level: 0.18,
+      });
+      sched(spark, 600 + Math.random() * 2500);
+    };
 
-      // Whistling (hava akımı): bandpass + LFO
-      const whistle = () => {
-        if (stopped) return;
-        const burst = ctx.createBufferSource();
-        const len = Math.floor(ctx.sampleRate * (1 + Math.random()));
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) {
-          d[i] = (Math.random() * 2 - 1);
-        }
-        burst.buffer = buf;
-        const bp = ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        const baseF = 1800 + Math.random() * 1000;
-        bp.frequency.value = baseF;
-        bp.Q.value = 8;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0, ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.1);
-        g.gain.setValueAtTime(0.15, ctx.currentTime + len / ctx.sampleRate - 0.1);
-        g.gain.linearRampToValueAtTime(0, ctx.currentTime + len / ctx.sampleRate);
-        // LFO ile frekans modülasyonu
-        const lfo = ctx.createOscillator();
-        const lfoG = ctx.createGain();
-        lfo.frequency.value = 3 + Math.random() * 2;
-        lfoG.gain.value = baseF * 0.15;
-        lfo.connect(lfoG);
-        lfoG.connect(bp.frequency);
-        burst.connect(bp);
-        bp.connect(g);
-        g.connect(ambientGain);
-        lfo.start();
-        burst.start();
-        burst.stop(ctx.currentTime + len / ctx.sampleRate);
-        lfo.stop(ctx.currentTime + len / ctx.sampleRate);
-        scheduleNext(whistle, 5000 + Math.random() * 8000);
-      };
-
-      // Wood settle (uzun düşük rumble, seyrek)
-      const settle = () => {
-        if (stopped) return;
-        const t = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(60, t);
-        osc.frequency.exponentialRampToValueAtTime(30, t + 1.2);
-        const og = ctx.createGain();
-        og.gain.setValueAtTime(0, t);
-        og.gain.linearRampToValueAtTime(0.35, t + 0.05);
-        og.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
-        osc.connect(og);
-        og.connect(ambientGain);
-        osc.start(t);
-        osc.stop(t + 1.6);
-        scheduleNext(settle, 8000 + Math.random() * 10000);
-      };
-
-      // Sparks (yüksek frekanslı kısa patlamalar)
-      const spark = () => {
-        if (stopped) return;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(3500 + Math.random() * 1500, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1500, ctx.currentTime + 0.15);
-        osc.connect(g);
-        g.connect(ambientGain);
-        const t = ctx.currentTime;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.1, t + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-        osc.start(t);
-        osc.stop(t + 0.2);
-        scheduleNext(spark, 600 + Math.random() * 2500);
-      };
-
-      scheduleNext(crackle, 200);
-      scheduleNext(pop, 3000);
-      scheduleNext(whistle, 6000);
-      scheduleNext(settle, 10000);
-      scheduleNext(spark, 1500);
-    }
-  };
-
-  build();
+    sched(crackle, 200);
+    sched(pop, 3000);
+    sched(whistle, 6000);
+    sched(settle, 10000);
+    sched(spark, 1500);
+  }
 
   return {
     stop() {
       stopped = true;
       try {
         const t = ctx.currentTime;
-        ambientGain.gain.cancelScheduledValues(t);
-        ambientGain.gain.setValueAtTime(ambientGain.gain.value, t);
-        ambientGain.gain.linearRampToValueAtTime(0, t + 0.3);
+        master.gain.cancelScheduledValues(t);
+        master.gain.setValueAtTime(master.gain.value, t);
+        master.gain.linearRampToValueAtTime(0, t + 0.3);
       } catch {}
-      cleanupFns.forEach((fn) => {
-        try { fn(); } catch {}
-      });
-      window.setTimeout(() => {
-        try { ambientGain.disconnect(); } catch {}
-      }, 400);
+      cleanupFns.forEach((fn) => { try { fn(); } catch {} });
+      window.setTimeout(() => { try { master.disconnect(); } catch {} }, 400);
     },
   };
 }
 
-export function playAmbient(id: AmbientId | null, volume = 0.3) {
+export function playAmbient(id: AmbientId | null, volume = 0.5) {
   if (_ambientNodes) {
     _ambientNodes.stop();
     _ambientNodes = null;

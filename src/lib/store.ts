@@ -357,7 +357,54 @@ export const useStore = create<Store>()(
     {
       name: "yks-rota-storage",
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      migrate: (persistedState: any, version: number) => {
+        if (!persistedState) return persistedState;
+        // v1 -> v2: SubjectCode rename migration
+        // Eski kodlar -> yeni kodlar (TYT/AYT standardı)
+        const renameMap: Record<string, string> = {
+          "turkce": "turkce",
+          "matematik": "tyt-matematik",
+          "geometri": "tyt-geometri",
+          "fizik": "ayt-fizik",
+          "kimya": "ayt-kimya",
+          "biyoloji": "ayt-biyoloji",
+          "tarih": "tyt-tarih",
+          "cografya": "tyt-cografya",
+          "felsefe": "tyt-felsefe",
+          "din": "tyt-din",
+        };
+        const migrateSubject = (s: string | undefined) =>
+          s && renameMap[s] ? renameMap[s] : s;
+        // topics: id ve subject alanlarını güncelle
+        if (Array.isArray(persistedState.topics)) {
+          persistedState.topics = persistedState.topics.map((t: any) => {
+            const newCode = migrateSubject(t.subject);
+            if (!newCode) return t;
+            const newId = t.id
+              .replace(/^matematik-/, "tyt-matematik-")
+              .replace(/^geometri-/, "tyt-geometri-")
+              .replace(/^fizik-/, "ayt-fizik-")
+              .replace(/^kimya-/, "ayt-kimya-")
+              .replace(/^biyoloji-/, "ayt-biyoloji-")
+              .replace(/^tarih-/, "tyt-tarih-")
+              .replace(/^cografya-/, "tyt-cografya-")
+              .replace(/^felsefe-/, "tyt-felsefe-")
+              .replace(/^din-/, "tyt-din-");
+            return { ...t, subject: newCode, id: newId };
+          });
+        }
+        // schedule, sessions, exams içindeki subject alanları
+        for (const key of ["schedule", "sessions", "exams"]) {
+          if (Array.isArray(persistedState[key])) {
+            persistedState[key] = persistedState[key].map((item: any) => ({
+              ...item,
+              subject: item.subject ? migrateSubject(item.subject) : item.subject,
+            }));
+          }
+        }
+        return persistedState;
+      },
     }
   )
 );

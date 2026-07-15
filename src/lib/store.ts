@@ -74,7 +74,7 @@ const defaultSettings: UserSettings = {
   targetScore: 500,
   targetUniversity: "",
   targetDepartment: "",
-  examDate: "2026-06-20",
+  examDate: "2027-06-19",
   parentPin: "1234",
   theme: "system",
   pomodoroWork: 25,

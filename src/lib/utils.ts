@@ -85,6 +85,6 @@ export function pluralize(n: number, singular: string, plural?: string): string 
   return n === 1 ? singular : plural || `${singular}ler`;
 }
 
-export const EXAM_DATE = "2026-06-20T10:15:00";
+export const EXAM_DATE = "2027-06-19T10:15:00";
 export const CAMP_START = "2026-06-20";
 export const CAMP_END = "2026-09-12";

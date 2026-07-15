@@ -45,13 +45,13 @@ function CountdownCard() {
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400">
               <Target className="h-4 w-4" />
-              YKS 2026 Sayacı
+              YKS 2027 Sayacı
             </div>
             <h2 className="mt-2 text-3xl font-bold font-display text-slate-900 dark:text-slate-50 md:text-4xl">
               {time.days} gün kaldı
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              20-21 Haziran 2026 • Hedef: {settings.targetScore ? `${settings.targetScore}+ puan` : "Belirlenmedi"}
+              19-20 Haziran 2027 • Hedef: {settings.targetScore ? `${settings.targetScore}+ puan` : "Belirlenmedi"}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
